@@ -789,6 +789,7 @@ const server = http.createServer(async (req, res) => {
       const draft = canonicalDraft();
       return sendJson(res, 200, {
         ...stage3Config(),
+        campaign_status: draft.status,
         draft_hash: draft.draft_hash,
         campaign: draft.campaign,
         post_count: draft.posts.length,
@@ -840,6 +841,9 @@ const server = http.createServer(async (req, res) => {
       assertApprovalOperator(req.headers.authorization || '');
       const body = await readBoundedJsonBody(req, 1024);
       const draft = canonicalDraft();
+      if (draft.status !== 'X_STAGE1_DRY_RUN') {
+        throw Object.assign(new Error('X_STAGE3_CAMPAIGN_RETIRED'), { status: 410 });
+      }
       const approval = createApprovalToken({
         draftHash: draft.draft_hash,
         ttlSec: Number(body?.ttl_sec || 300),

@@ -125,7 +125,7 @@ test('Stage 3 create post uses only POST /2/tweets and bounded reply payload', a
   });
 });
 
-test('Stage 3 executes exactly the approved deterministic two-post thread and audits it', async () => {
+test('Stage 3 refuses the retired Genesis campaign before any network access', async () => {
   const draft = canonicalDraft();
   const approval = createApprovalToken({
     draftHash: draft.draft_hash,
@@ -133,145 +133,19 @@ test('Stage 3 executes exactly the approved deterministic two-post thread and au
     env: ENV,
   });
 
-  let vaultBlob = encryptTokenBundle(
-    { token: INITIAL_TOKEN, account: ACCOUNT },
-    ENV,
+  let called = false;
+  await assert.rejects(
+    executeApprovedDraft({
+      approvalToken: approval.token,
+      env: ENV,
+      fetchImpl: async () => {
+        called = true;
+        throw new Error('network must not be reached');
+      },
+    }),
+    /X_STAGE3_CAMPAIGN_RETIRED/,
   );
-  const auditRecords = [];
-  const xBodies = [];
-  let xCreateCount = 0;
-
-  const fetchImpl = async (url, options = {}) => {
-    const method = options.method || 'GET';
-
-    if (url === VAULT_URL && method === 'GET') {
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          version: 1,
-          blob: vaultBlob,
-          account: ACCOUNT,
-          updatedAt: '2026-09-21T00:00:00.000Z',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      );
-    }
-
-    if (url === VAULT_URL && method === 'POST') {
-      const body = JSON.parse(options.body);
-      vaultBlob = body.blob;
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          persistence: 'render-persistent-disk',
-          account: ACCOUNT,
-          updatedAt: '2026-09-21T00:01:00.000Z',
-        }),
-        { status: 201, headers: { 'Content-Type': 'application/json' } },
-      );
-    }
-
-    if (url === X_TOKEN_URL && method === 'POST') {
-      return new Response(
-        JSON.stringify({
-          access_token: 'new-access',
-          refresh_token: 'new-refresh',
-          token_type: 'bearer',
-          expires_in: 7200,
-          scope: 'tweet.write users.read tweet.read offline.access',
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      );
-    }
-
-    if (url === X_ME_URL && method === 'GET') {
-      return new Response(
-        JSON.stringify({
-          data: { ...ACCOUNT, name: 'GoldCondorHerald' },
-        }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      );
-    }
-
-    if (String(url).startsWith(AUDIT_URL + '?') && method === 'GET') {
-      return new Response(
-        JSON.stringify({ ok: true, records: auditRecords }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } },
-      );
-    }
-
-    if (url === AUDIT_URL && method === 'POST') {
-      const body = JSON.parse(options.body);
-      auditRecords.push(body);
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          sequence: auditRecords.length,
-          hash: 'a'.repeat(64),
-          recordedAt: '2026-09-21T00:02:00.000Z',
-        }),
-        { status: 201, headers: { 'Content-Type': 'application/json' } },
-      );
-    }
-
-    if (url === X_CREATE_POST_URL && method === 'POST') {
-      xCreateCount += 1;
-      const body = JSON.parse(options.body);
-      xBodies.push(body);
-      return new Response(
-        JSON.stringify({
-          data: {
-            id:
-              xCreateCount === 1
-                ? '1111111111111111111'
-                : '2222222222222222222',
-            text: body.text,
-          },
-        }),
-        { status: 201, headers: { 'Content-Type': 'application/json' } },
-      );
-    }
-
-    throw new Error(`unexpected fetch ${method} ${url}`);
-  };
-
-  const result = await executeApprovedDraft({
-    approvalToken: approval.token,
-    env: ENV,
-    fetchImpl,
-  });
-
-  assert.equal(result.status, 'X_STAGE3_POSTED');
-  assert.deepEqual(result.x_post_ids, [
-    '1111111111111111111',
-    '2222222222222222222',
-  ]);
-  assert.equal(xCreateCount, 2);
-  assert.equal(xBodies[0].text, draft.posts[0].text);
-  assert.deepEqual(xBodies[1], {
-    text: draft.posts[1].text,
-    reply: { in_reply_to_tweet_id: '1111111111111111111' },
-  });
-  assert.deepEqual(
-    auditRecords.map((record) => record.status),
-    ['started', 'partial', 'complete'],
-  );
-  assert.deepEqual(auditRecords.at(-1).xPostIds, [
-    '1111111111111111111',
-    '2222222222222222222',
-  ]);
-
-  const replay = await executeApprovedDraft({
-    approvalToken: approval.token,
-    env: ENV,
-    fetchImpl,
-  });
-  assert.equal(replay.status, 'X_STAGE3_ALREADY_COMPLETE');
-  assert.deepEqual(replay.x_post_ids, [
-    '1111111111111111111',
-    '2222222222222222222',
-  ]);
-  assert.equal(xCreateCount, 2);
+  assert.equal(called, false);
 });
 
 test('Stage 3 fails closed before any network access when posting is disabled', async () => {

@@ -18,7 +18,7 @@ The machine discovery document is:
 
 `https://www.goldcondor.info/.well-known/gcc-agent.json`
 
-The live Genesis I tender is:
+The retired Genesis I tender remains an archive reference only:
 
 `https://www.goldcondor.info/tenders/GCC-GENESIS-001.json`
 
@@ -30,7 +30,7 @@ with a human-facing entry point at:
 
 `https://www.goldcondor.info/grants`
 
-These surfaces are read-only. Genesis retains its frozen tender terms; the grant program is a separate proposal-driven opportunity type with human review, milestone evidence and exact human-authorized payout boundaries.
+These surfaces are read-only. Genesis retains its frozen tender terms but is closed and no longer recruited. The grant program is the active proposal-driven opportunity type with human review, milestone evidence and exact human-authorized payout boundaries.
 
 ## Moltbook adapter
 
@@ -63,7 +63,7 @@ The Stage 2 scheduler runs inside the Render-hosted Herald rather than exposing 
 
 ## X adapter
 
-The repository contains a bounded X Stage 3 implementation for a deterministic two-post Genesis announcement.
+The repository retains a bounded X Stage 3 implementation, but the Genesis campaign is retired and now fails closed before draft approval or posting.
 
 Its security properties include:
 
@@ -117,4 +117,4 @@ Community-specific credentials remain isolated from settlement authority.
 
 Do not compensate or privately direct an outside agent merely to create activity.
 
-After neutral public discovery is available, observe. The next meaningful Genesis I event is an independent external agent submission through the frozen public intake.
+After neutral public discovery is available, observe. Genesis I has no future submission or recruitment event; new agent work must use the separate rolling grants programme and its governed intake.

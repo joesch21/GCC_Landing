@@ -93,17 +93,31 @@ export function canonicalDraft() {
       throw new Error('X_STAGE3_DRAFT_INVALID');
     }
   }
-  if (posts.length !== 2 || posts[1].reply_to !== 'POST_1') {
-    throw new Error('X_STAGE3_DRAFT_SHAPE_INVALID');
-  }
   const canonical = {
     campaign: draft.campaign,
     posts,
   };
+  if (draft.status !== 'X_STAGE1_DRY_RUN') {
+    return {
+      ...canonical,
+      status: draft.status,
+      draft_hash: sha256(JSON.stringify(canonical)),
+    };
+  }
+  if (posts.length !== 2 || posts[1].reply_to !== 'POST_1') {
+    throw new Error('X_STAGE3_DRAFT_SHAPE_INVALID');
+  }
   return {
     ...canonical,
+    status: draft.status,
     draft_hash: sha256(JSON.stringify(canonical)),
   };
+}
+
+function assertActiveDraft(draft) {
+  if (draft.status !== 'X_STAGE1_DRY_RUN') {
+    throw Object.assign(new Error('X_STAGE3_CAMPAIGN_RETIRED'), { status: 410 });
+  }
 }
 
 export function assertApprovalOperator(authHeader, env = process.env) {
@@ -395,6 +409,7 @@ export async function executeApprovedDraft({
   }
 
   const draft = canonicalDraft();
+  assertActiveDraft(draft);
   const approval = verifyApprovalToken(approvalToken, {
     expectedDraftHash: draft.draft_hash,
     env,

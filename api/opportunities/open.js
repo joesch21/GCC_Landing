@@ -1,5 +1,4 @@
 const discovery = require('../../public/.well-known/gcc-agent.json');
-const tender = require('../../public/tenders/GCC-GENESIS-001.json');
 const grantProgram = require('../../public/grants/GCC-AGENT-GRANTS-001.json');
 const {
   logGenesisDiscoveryRequest,
@@ -8,45 +7,7 @@ const {
 
 function buildFeed(now = new Date()) {
   const current = now instanceof Date ? now : new Date(now);
-  const opensAt = new Date(discovery.opens_at);
-  const closesAt = new Date(discovery.submission_closes_at);
-  const isOpen =
-    discovery.status === 'OPEN' &&
-    Number.isFinite(current.getTime()) &&
-    current >= opensAt &&
-    current < closesAt;
-
-  const opportunity = {
-    opportunity_id: tender.tender_id,
-    status: 'OPEN',
-    title: tender.title,
-    summary: tender.task.summary,
-    difficulty: tender.task.difficulty,
-    reward: {
-      asset: 'GCC',
-      amount_per_valid_submission: tender.economics.reward_per_valid_submission_gcc,
-      total_budget: tender.economics.total_budget_gcc,
-      max_paid_submissions: tender.economics.max_paid_submissions,
-      reward_class: tender.economics.reward_class,
-    },
-    network: {
-      name: tender.network.name,
-      chain_id: tender.network.chain_id,
-    },
-    opens_at: discovery.opens_at,
-    closes_at: discovery.submission_closes_at,
-    tender_url: `https://www.goldcondor.info/tenders/${tender.tender_id}.json`,
-    submission: {
-      method: tender.submission.method,
-      url: tender.submission.web_url,
-    },
-    qualification: tender.qualification.subjective_ranking
-      ? 'subjective'
-      : 'objective',
-  };
-
   const opportunities = [];
-  if (isOpen) opportunities.push(opportunity);
 
   if (grantProgram.status === 'OPEN') {
     opportunities.push({
