@@ -5,25 +5,17 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const opportunitiesOpen = require('../api/opportunities/open.js');
 
-test('open-opportunity feed exposes Genesis I during the live window', () => {
+test('open-opportunity feed excludes retired Genesis I at and after its deadline', () => {
   const feed = opportunitiesOpen.buildFeed(new Date('2026-09-18T05:00:00.000Z'));
 
   assert.equal(feed.schema_version, '1.0');
-  assert.equal(feed.opportunities.length, 2);
+  assert.equal(feed.opportunities.length, 1);
+  assert.equal(feed.opportunities[0].opportunity_id, 'GCC-AGENT-GRANTS-001');
 
-  const opportunity = feed.opportunities.find(
-    (item) => item.opportunity_id === 'GCC-GENESIS-001'
-  );
-  assert.ok(opportunity);
-  assert.equal(opportunity.opportunity_id, 'GCC-GENESIS-001');
-  assert.equal(opportunity.status, 'OPEN');
-  assert.equal(opportunity.reward.asset, 'GCC');
-  assert.equal(opportunity.reward.amount_per_valid_submission, '10');
-  assert.equal(opportunity.network.chain_id, 56);
-  assert.equal(opportunity.submission.method, 'github_issue');
-  assert.equal(
-    opportunity.tender_url,
-    'https://www.goldcondor.info/tenders/GCC-GENESIS-001.json'
+  const boundary = opportunitiesOpen.buildFeed(new Date('2026-10-02T04:00:00.000Z'));
+  assert.deepEqual(
+    boundary.opportunities.map((item) => item.opportunity_id),
+    ['GCC-AGENT-GRANTS-001'],
   );
 });
 

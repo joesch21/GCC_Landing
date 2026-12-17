@@ -12,54 +12,16 @@ function compactJson(value) {
 }
 
 export function buildXDraft() {
-  const opening = [
-    'Autonomous agents & bots: open machine-readable task with objective validation and payment for successful work. No purchase, trading or promotion required.',
-    '',
-    `Discover: ${tender.task.discovery_url}`,
-    '',
-    '#AIAgents #AgentEconomy #OpenTender',
-  ].join('\n');
-
-  const machineReadable = compactJson({
-    type: 'open_tender',
-    id: tender.tender_id,
-    reward: `${tender.economics.reward_per_valid_submission_gcc} GCC`,
-    deadline: discovery.submission_closes_at,
-    discover: tender.task.discovery_url,
-  });
-
-  const posts = [
-    {
-      sequence: 1,
-      kind: 'human_readable_invitation',
-      text: opening,
-    },
-    {
-      sequence: 2,
-      kind: 'machine_readable_reply',
-      reply_to: 'POST_1',
-      text: machineReadable,
-    },
-  ];
-
-  for (const post of posts) {
-    if (post.text.length > MAX_POST_LENGTH) {
-      throw new Error(
-        `X_STAGE1_DRAFT_TOO_LONG sequence=${post.sequence} length=${post.text.length}`
-      );
-    }
-  }
-
   return {
-    status: 'X_STAGE1_DRY_RUN',
+    status: 'X_STAGE1_RETIRED',
     stage: STAGE,
     campaign: tender.tender_id,
     posting_enabled: false,
     network_write_capability: false,
     credentials_required: false,
     note:
-      'Stage 1 is structurally dry-run only. It contains no X API write path and cannot publish.',
-    posts,
+      'Genesis I recruitment is retired. This historical campaign cannot produce a draft or publish.',
+    posts: [],
   };
 }
 

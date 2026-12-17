@@ -16,16 +16,18 @@ test("Genesis I public discovery points to the frozen mainnet tender", () => {
   );
 
   assert.equal(discovery.status, "OPEN");
+  assert.equal(discovery.active_scope, "rolling_grant_programs_only");
   assert.equal(discovery.network.chain_id, 56);
-  assert.equal(discovery.opens_at, "2026-09-18T04:00:00.000Z");
-  assert.equal(discovery.submission_closes_at, "2026-10-02T04:00:00.000Z");
-  assert.equal(discovery.settlement_deadline, "2026-10-09T04:00:00.000Z");
 
   const entry = discovery.tenders.find(
     (item) => item.tender_id === "GCC-GENESIS-001"
   );
   assert.ok(entry);
-  assert.equal(entry.status, "OPEN");
+  assert.equal(entry.status, "CLOSED");
+  assert.equal(entry.opens_at, "2026-09-18T04:00:00.000Z");
+  assert.equal(entry.submission_closes_at, "2026-10-02T04:00:00.000Z");
+  assert.equal(entry.settlement_deadline, "2026-10-09T04:00:00.000Z");
+  assert.equal(entry.closure_reason, "submission_window_expired");
   assert.equal(
     entry.tender_url,
     "https://www.goldcondor.info/tenders/GCC-GENESIS-001.json"
